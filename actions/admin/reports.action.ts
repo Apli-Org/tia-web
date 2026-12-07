@@ -2,6 +2,7 @@
 
 import { requireAdminAction } from "@/lib/auth/admin-guard"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getChatMediaKind, getMessageMediaPath } from "@/lib/chat-media"
 import { revalidatePath } from "next/cache"
 import type {
   ReportedContent,
@@ -12,6 +13,54 @@ import type {
   ReviewAction,
   ReportStatus,
 } from "./moderation-types"
+
+const CHAT_MEDIA_BUCKET = "chat-media"
+const CHAT_MEDIA_URL_TTL_SECONDS = 60 * 60
+
+async function attachChatMedia(
+  supabase: ReturnType<typeof createAdminClient>,
+  reports: ReportedContent[]
+): Promise<ReportedContent[]> {
+  const paths = [
+    ...new Set(
+      reports.flatMap((report) => {
+        const path = getMessageMediaPath(report.content_type, report.content_url)
+        return path ? [path] : []
+      })
+    ),
+  ]
+
+  if (paths.length === 0) return reports
+
+  const urlByPath = new Map<string, string>()
+  const { data, error } = await supabase.storage
+    .from(CHAT_MEDIA_BUCKET)
+    .createSignedUrls(paths, CHAT_MEDIA_URL_TTL_SECONDS)
+
+  if (error) {
+    console.error("Error signing chat media urls:", error)
+  } else {
+    for (const entry of data) {
+      if (entry.error || !entry.path || !entry.signedUrl) {
+        console.error("Error signing chat media url:", entry.error)
+        continue
+      }
+      urlByPath.set(entry.path, entry.signedUrl)
+    }
+  }
+
+  return reports.map((report) => {
+    const path = getMessageMediaPath(report.content_type, report.content_url)
+    if (!path) return report
+
+    const kind = getChatMediaKind(path)
+    return {
+      ...report,
+      content_url: null,
+      media: kind ? { kind, url: urlByPath.get(path) ?? null } : null,
+    }
+  })
+}
 
 export async function getModerationStats(): Promise<ModerationStats> {
   await requireAdminAction("view_reports")
@@ -110,8 +159,13 @@ export async function getReportedContent(
 
   const total = count ?? 0
 
+  const reports = await attachChatMedia(
+    supabase,
+    (data as unknown as ReportedContent[]) ?? []
+  )
+
   return {
-    reports: (data as unknown as ReportedContent[]) ?? [],
+    reports,
     total,
     page,
     pageSize,
@@ -151,7 +205,8 @@ export async function getReportById(id: string): Promise<ReportedContent | null>
     return null
   }
 
-  return data as unknown as ReportedContent
+  const [report] = await attachChatMedia(supabase, [data as unknown as ReportedContent])
+  return report
 }
 
 export async function reviewReport(

@@ -1,3 +1,5 @@
+import type { ChatMediaKind } from "@/lib/chat-media"
+
 export type VerificationStatus = "pending" | "approved" | "rejected"
 export type ReportStatus = "pending" | "reviewing" | "approved" | "removed" | "user_warned" | "user_banned"
 export type ContentType = "profile" | "photo" | "message" | "bio"
@@ -24,6 +26,11 @@ export type VerificationRequest = {
   }
 }
 
+export type ReportedMedia = {
+  kind: ChatMediaKind
+  url: string | null
+}
+
 export type ReportedContent = {
   id: string
   reporter_id: string | null
@@ -31,6 +38,7 @@ export type ReportedContent = {
   content_type: ContentType
   content_id: string
   content_url: string | null
+  media?: ReportedMedia | null
   reason: ReportReason
   details: string | null
   status: ReportStatus
