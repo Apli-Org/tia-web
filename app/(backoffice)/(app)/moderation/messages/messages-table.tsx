@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getReportsByType } from "@/actions/admin/reports.action"
 import { getReasonLabel } from "@/actions/admin/moderation-types"
 import type { ReportStatus, ReportReason } from "@/actions/admin/moderation-types"
+import { ReportedMedia } from "../_components/reported-media"
 import { ReportActions } from "../_components/report-actions"
 import { ReportsPagination } from "../_components/reports-pagination"
 
@@ -129,6 +130,12 @@ export async function MessagesTable({ page, status, reason, canModerate }: Props
                   </Badge>
                   {getStatusBadge(report.status)}
                 </div>
+
+                {report.media && (
+                  <div className="mb-2 max-w-xs">
+                    <ReportedMedia media={report.media} className="h-40" />
+                  </div>
+                )}
 
                 {report.details && (
                   <div className="bg-muted/50 rounded-lg p-3 mb-2">

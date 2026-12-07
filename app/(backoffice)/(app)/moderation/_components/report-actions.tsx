@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { ReportedMedia } from "./reported-media"
 import { reviewReport } from "@/actions/admin/reports.action"
 import { getReasonLabel } from "@/actions/admin/moderation-types"
 import type { ReportedContent, ReviewAction } from "@/actions/admin/moderation-types"
@@ -216,6 +217,8 @@ export function ReportActions({ report, canModerate }: Props) {
                 </div>
               </div>
             )}
+
+            {report.media && <ReportedMedia media={report.media} showLabel />}
 
             {report.details && (
               <div>
